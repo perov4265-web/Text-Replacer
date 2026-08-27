@@ -26,6 +26,8 @@ import datetime
 from pathlib import Path
 from typing import List, Dict, Any, Callable, Optional
 
+from pdf_unicode import replace_pdf_unicode
+
 
 # Расширения файлов по типам
 WORD_EXTS  = {".docx"}
@@ -405,40 +407,14 @@ def replace_in_dxf(path: Path, find: str, replace: str) -> ReplaceResult:
 # Замена в PDF (несколько библиотек с автоматическим фолбэком)
 # ---------------------------------------------------------------------------
 def _pdf_replace_pymupdf(path: Path, find: str, replace: str, res) -> int:
-    """Замена через PyMuPDF (fitz): находит вхождения текста, закрашивает их
-    и впечатывает новый текст на то же место. Лучший визуальный результат."""
-    import fitz
-    doc = fitz.open(str(path))
-    total = 0
-    try:
-        for page in doc:
-            rects = page.search_for(find)
-            if not rects:
-                continue
-            for r in rects:
-                # Закрашиваем старый текст фоном страницы (обычно белый)
-                page.add_redact_annot(r, fill=(1, 1, 1))
-            page.apply_redactions()
-            for r in rects:
-                # Впечатываем новый текст в левый нижний угол прежнего прямоугольника
-                fs = max(6, min(12, r.height * 0.8))
-                page.insert_text((r.x0, r.y1 - r.height * 0.18),
-                                 replace, fontsize=fs, color=(0, 0, 0))
-                total += 1
-        if total:
-            # incremental=False — полностью пересохраняем файл
-            tmp = path.with_suffix(".pdf.tmp")
-            doc.save(str(tmp), garbage=4, deflate=True)
-            doc.close()
-            shutil.move(str(tmp), str(path))
-            res.add_change(f"PDF (PyMuPDF): «{find}» → «{replace}» ({total} шт.)")
-            return total
-    finally:
-        try:
-            doc.close()
-        except Exception:
-            pass
-    return 0
+    """Unicode-safe replacement with rotation and post-save verification."""
+    total = replace_pdf_unicode(path, find, replace)
+    if total:
+        res.changes.append(
+            f"PDF (PyMuPDF, Unicode): «{find}» → «{replace}» ({total} шт.)"
+        )
+        res.count += total
+    return total
 
 
 def _pdf_replace_stream(path: Path, find: str, replace: str, res, lib: str) -> int:

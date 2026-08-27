@@ -333,6 +333,24 @@ class TextReplaceTab(ttk.Frame):
         self.main.set_status("Ошибка отката")
 
     def _rollback_done(self, stats):
+        if stats["errors"]:
+            # Keep the transaction and button available. A common recoverable
+            # case is a document still being open in Word/Excel/AutoCAD.
+            self.rollback_btn.configure(state=tk.NORMAL)
+            self.log_tree.insert(
+                "", 0, text="↩ ОТКАТ выполнен не полностью",
+                values=(f"ошибок: {stats['errors']}; можно повторить",),
+                tags=("error",),
+            )
+            self.main.set_status(
+                f"Откат не завершён: ошибок {stats['errors']}"
+            )
+            messagebox.showwarning(
+                "Откат не завершён",
+                "Некоторые файлы не удалось восстановить. Закройте их в "
+                "других программах и снова нажмите «Вернуть прежнее».",
+            )
+            return
         self._last_tx = None
         self.log_tree.insert("", 0, text="↩ ОТКАТ выполнен",
                              values=(f"содержимого: {stats['content']}, "

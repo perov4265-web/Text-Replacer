@@ -16,6 +16,7 @@ from ui.theme import apply_theme
 from ui.text_replace_tab import TextReplaceTab
 from ui.icons import get_icon
 from ui.about import show_help, show_about, APP_VERSION, AUTHOR, AUTHOR_EMAIL
+from ui.edit_shortcuts import install_edit_shortcuts
 
 
 APP_TITLE = f"Заменитель текста {APP_VERSION}"
@@ -104,6 +105,7 @@ class MainWindow:
 
 def main():
     root = tk.Tk()
+    install_edit_shortcuts(root)
     MainWindow(root)
     root.mainloop()
 
